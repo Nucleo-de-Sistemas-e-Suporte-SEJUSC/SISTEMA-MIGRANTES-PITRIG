@@ -469,3 +469,56 @@
     font-size: 0.85rem;
     font-weight: 500;
 }
+
+/* ==========================================================================
+   3. ESTILOS EXTRAS — Seções do Modal de Detalhes
+   ========================================================================== */
+
+/* Título de seção */
+.details-section-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #6c757d;
+    margin: 4px 0 2px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+/* Remove gap extra no primeiro título */
+.details-body > .details-section-title:first-child {
+    margin-top: 0;
+}
+
+/* Footer do modal */
+.details-footer {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 20px;
+    margin-top: 4px;
+    border-top: 1px solid #f0f0f0;
+}
+
+/* Scroll no modal quando o conteúdo for longo */
+.details-modal {
+    max-height: 88vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.details-body {
+    gap: 12px; /* substitui o 24px anterior para ficar mais compacto */
+}
+
+/* Responsividade */
+@media (max-width: 560px) {
+    .details-cols-2,
+    .details-cols-3 {
+        grid-template-columns: 1fr;
+    }
+}
