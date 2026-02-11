@@ -5,16 +5,19 @@ import UserTable from './UserTable';
 import { PermissionsSection } from './PermissionsSection-puro';
 import { ConfigurationSection } from './ConfigurationSection-puro';
 import { SystemConfigurationSection } from './SystemConfigurationSection-puro';
-import '../../css/Administration.css'; // ⬅️ import do CSS separado
+import '../../css/Administration.css';
 
 export default function Administration() {
   const [activeTab, setActiveTab] = useState('Usuários');
 
-  const tabs = ['Usuários', 'Perfis e Permissões', 'Configurações', 'Sistema'];
+  const tabs = [
+    'Usuários',
+    'Perfis e Permissões',
+    'Configurações',
+    'Sistema',
+  ];
 
- <UserTable />
-
-
+  // 👇 Dados estáticos (configuração)
   const roles = [
     {
       role: 'Administrator',
@@ -46,64 +49,128 @@ export default function Administration() {
   ];
 
   const serviceTypes = [
-    { name: 'Documentação' }, { name: 'Orientação Jurídica' },
-    { name: 'Cadastro CPF' }, { name: 'Carteira de Trabalho' },
-    { name: 'Auxílio Emergencial' }, { name: 'Encaminhamento Saúde' },
-    { name: 'Encaminhamento Educação' }, { name: 'Orientação Trabalhista' },
+    { name: 'Documentação' },
+    { name: 'Orientação Jurídica' },
+    { name: 'Cadastro CPF' },
+    { name: 'Carteira de Trabalho' },
+    { name: 'Auxílio Emergencial' },
+    { name: 'Encaminhamento Saúde' },
+    { name: 'Encaminhamento Educação' },
+    { name: 'Orientação Trabalhista' },
   ];
 
   const nationalities = [
-    { name: 'Venezuela' }, { name: 'Colômbia' }, { name: 'Peru' }, { name: 'Bolívia' },
+    { name: 'Venezuela' },
+    { name: 'Colômbia' },
+    { name: 'Peru' },
+    { name: 'Bolívia' },
   ];
 
   const systemOptions = [
-    { name: 'Modo Manutenção', description: 'Ativar modo manutenção para todos os usuários', enabled: false },
-    { name: 'Backup Automático', description: 'Realizar backup automático dos dados diariamente', enabled: true },
-    { name: 'Notificações por E-mail', description: 'Enviar notificações importantes por e-mail', enabled: true },
-    { name: 'Log de Auditoria', description: 'Manter registro detalhado de todas as ações', enabled: true },
+    {
+      name: 'Modo Manutenção',
+      description:
+        'Ativar modo manutenção para todos os usuários',
+      enabled: false,
+    },
+    {
+      name: 'Backup Automático',
+      description:
+        'Realizar backup automático dos dados diariamente',
+      enabled: true,
+    },
+    {
+      name: 'Notificações por E-mail',
+      description:
+        'Enviar notificações importantes por e-mail',
+      enabled: true,
+    },
+    {
+      name: 'Log de Auditoria',
+      description:
+        'Manter registro detalhado de todas as ações',
+      enabled: true,
+    },
   ];
 
   return (
     <div className="admin-page">
+      {/* HEADER */}
       <header className="admin-header">
         <div className="admin-header-container">
           <div className="admin-header-text">
             <h1>Administração</h1>
             <p>Configuração e gerenciamento do sistema</p>
           </div>
-          <button className="admin-button">➕ Novo Usuário</button>
+
+          <button className="admin-button">
+            ➕ Novo Usuário
+          </button>
         </div>
       </header>
 
+      {/* MAIN */}
       <main className="admin-main">
+        {/* TABS */}
         <div className="admin-tab-container">
-          <TabNavigation tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
+          <TabNavigation
+            tabs={tabs}
+            activeTab={activeTab}
+            onTabChange={setActiveTab}
+          />
         </div>
 
+        {/* CONTENT */}
         <div className="admin-content">
+          {/* USUÁRIOS */}
           {activeTab === 'Usuários' && (
             <>
               <div className="admin-summary-grid">
-                <SummaryCard title="Total Usuários" value="3" subtitle="Cadastrados" />
-                <SummaryCard title="Usuários Ativos" value="2" subtitle="Online" />
-                <SummaryCard title="Gestores" value="1" subtitle="Com acesso BI" />
-                <SummaryCard title="Atendentes" value="2" subtitle="Atendimento" />
+                <SummaryCard
+                  title="Total Usuários"
+                  value="3"
+                  subtitle="Cadastrados"
+                />
+                <SummaryCard
+                  title="Usuários Ativos"
+                  value="2"
+                  subtitle="Online"
+                />
+                <SummaryCard
+                  title="Gestores"
+                  value="1"
+                  subtitle="Com acesso BI"
+                />
+                <SummaryCard
+                  title="Atendentes"
+                  value="2"
+                  subtitle="Atendimento"
+                />
               </div>
 
               <div className="admin-table-card">
                 <div className="admin-table-header">
                   <h3>Usuários do Sistema</h3>
-                  <p>Gerencie todos os usuários e suas permissões</p>
+                  <p>
+                    Gerencie todos os usuários e suas
+                    permissões
+                  </p>
                 </div>
+
                 <div className="admin-table-content">
-                  <UserTable users={users} />
+                  {/* 👇 SEM PROP users */}
+                  <UserTable />
                 </div>
               </div>
             </>
           )}
 
-          {activeTab === 'Perfis e Permissões' && <PermissionsSection roles={roles} />}
+          {/* PERMISSÕES */}
+          {activeTab === 'Perfis e Permissões' && (
+            <PermissionsSection roles={roles} />
+          )}
 
+          {/* CONFIGURAÇÕES */}
           {activeTab === 'Configurações' && (
             <div className="admin-config-grid">
               <ConfigurationSection
@@ -111,6 +178,7 @@ export default function Administration() {
                 description="Configure os tipos de serviço disponíveis"
                 items={serviceTypes}
               />
+
               <ConfigurationSection
                 title="Nacionalidades"
                 description="Configure as nacionalidades disponíveis"
@@ -119,11 +187,16 @@ export default function Administration() {
             </div>
           )}
 
+          {/* SISTEMA */}
           {activeTab === 'Sistema' && (
             <SystemConfigurationSection
               options={systemOptions}
-              onToggle={(name, enabled) => console.log(`${name}: ${enabled}`)}
-              onAction={(action) => console.log(`Action: ${action}`)}
+              onToggle={(name, enabled) =>
+                console.log(`${name}: ${enabled}`)
+              }
+              onAction={(action) =>
+                console.log(`Action: ${action}`)
+              }
             />
           )}
         </div>
