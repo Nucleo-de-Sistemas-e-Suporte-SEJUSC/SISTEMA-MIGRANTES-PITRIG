@@ -1,14 +1,30 @@
-import { create } from "zustand";
-import { api } from "../services/api";
+import { create } from 'zustand';
+import { api } from '../services/api';
 
-export const useAtendimentosStore = create(set => ({
+export const useAtendimentosStore = create((set) => ({
   atendimentos: [],
+  loading: false,
+  error: null,
+
   carregar: async () => {
-    const data = await api.atendimentos.list();
-    set({ atendimentos: data });
+    set({ loading: true, error: null });
+    try {
+      const res = await api.get('/atendimentos');
+      set({ atendimentos: res.data, loading: false });
+    } catch (error) {
+      console.error('Erro ao carregar atendimentos', error);
+      set({ loading: false, error: error?.response?.data?.message || 'Erro ao carregar atendimentos' });
+    }
   },
-  aplicarCenario: async dados => {
-    await api.atendimentos.set(dados);
-    set({ atendimentos: dados });
-  }
+
+  // carregarHoje: async () => {
+  //   set({ loading: true, error: null });
+  //   try {
+  //     const res = await api.get('/atendimentos/hoje');
+  //     set({ atendimentos: res.data, loading: false });
+  //   } catch (error) {
+  //     console.error('Erro ao carregar atendimentos de hoje', error);
+  //     set({ loading: false, error: error?.response?.data?.message || 'Erro' });
+  //   }
+  // },
 }));
