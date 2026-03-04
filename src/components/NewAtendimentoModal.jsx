@@ -56,14 +56,16 @@ const initialForm = {
   dataEntradaBrasil:  '',
   pontoEntradaBrasil: '',
   cpf:                '',
+  crnm:               '',
+  validadeCrnm:       '',
   temDeficiencia:     false,
   bairro:             '',
   contato:            '',
-  municipio:          '',
+  municipioResidencia: '',
   profissao:          '',
   composicaoFamiliar: '',
-  chefeOuSolo:        false,
-  grauEscolaridade:   '',
+  isChefeFamilia:     false,
+  escolaridade:       '',
   dataAtendimento:        new Date().toISOString().split('T')[0],
   localAtendimento:       '',
   tipoAssistencia:        '',
@@ -144,8 +146,7 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
     onClose();
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     if (!isStep1Valid || !isStep2Valid || !form.consentimento) {
       setSaveError('Preencha os campos obrigatórios e marque o consentimento.');
       return;
@@ -156,24 +157,26 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
       const toISO = (d) => d ? new Date(d + 'T12:00:00.000Z').toISOString() : undefined;
 
       const migrantePayload = {
-        nomeCompleto:       form.nomeCompleto,
-        dataNascimento:     toISO(form.dataNascimento),
-        sexo:               form.sexo || undefined,
-        nacionalidade:      form.nacionalidade || undefined,
-        paisOrigem:         form.paisOrigem,
-        statusLegal:        form.statusLegal || undefined,
-        etnia:              form.etnia || undefined,
-        dataEntradaBrasil:  toISO(form.dataEntradaBrasil),
-        pontoEntradaBrasil: form.pontoEntradaBrasil,
-        cpf:                form.cpf || undefined,
-        temDeficiencia:     form.temDeficiencia,
-        bairro:             form.bairro || undefined,
-        contato:            form.contato || undefined,
-        municipio:          form.municipio || undefined,
-        profissao:          form.profissao || undefined,
-        composicaoFamiliar: form.composicaoFamiliar || undefined,
-        chefeOuSolo:        form.chefeOuSolo,
-        grauEscolaridade:   form.grauEscolaridade || undefined,
+        nomeCompleto:        form.nomeCompleto,
+        dataNascimento:      toISO(form.dataNascimento),
+        sexo:                form.sexo || undefined,
+        nacionalidade:       form.nacionalidade || undefined,
+        paisOrigem:          form.paisOrigem,
+        statusLegal:         form.statusLegal || undefined,
+        etnia:               form.etnia || undefined,
+        dataEntradaBrasil:   toISO(form.dataEntradaBrasil),
+        pontoEntradaBrasil:  form.pontoEntradaBrasil,
+        cpf:                 form.cpf || undefined,
+        crnm:                form.crnm || undefined,
+        validadeCrnm:        form.validadeCrnm ? toISO(form.validadeCrnm) : undefined,
+        temDeficiencia:      form.temDeficiencia,
+        bairro:              form.bairro || undefined,
+        contato:             form.contato || undefined,
+        municipioResidencia: form.municipioResidencia || undefined,
+        profissao:           form.profissao || undefined,
+        composicaoFamiliar:  form.composicaoFamiliar || undefined,
+        isChefeFamilia:      form.isChefeFamilia,
+        escolaridade:        form.escolaridade || undefined,
       };
 
       console.log('📤 Criando migrante:', migrantePayload);
@@ -190,7 +193,7 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
         observacao:                 form.observacao || undefined,
         encaminhamentos:            form.encaminhamentos || undefined,
         observacoesEncaminhamentos: form.observacoesEncaminhamentos || undefined,
-        assistenciaEntreguePor:     form.assistenciaEntreguePor,
+        assistenciaEntreguePor:     user?.nome || form.assistenciaEntreguePor,
         migranteId,
         atendenteId,
       };
@@ -210,7 +213,7 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
   };
 
   return (
-    <div className="modal-overlay" onClick={handleClose}>
+    <div className="modal-overlay">
       <div
         className="modal-box"
         style={{
@@ -221,14 +224,13 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
           flexDirection: 'column',
           overflow: 'visible',
         }}
-        onClick={(e) => e.stopPropagation()}
       >
         {/* HEADER — fixo */}
         <div className="modal-header" style={{ flexShrink: 0 }}>
           <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 600, color: '#111827' }}>
             Novo Atendimento
           </h3>
-          <button className="modal-close" onClick={handleClose}><FiX size={20} /></button>
+          <button type="button" className="modal-close" onClick={handleClose}><FiX size={20} /></button>
         </div>
 
         {/* STEPS — fixo */}
@@ -250,8 +252,7 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
         </div>
 
         {/* FORMULÁRIO */}
-        <form
-          onSubmit={handleSubmit}
+        <div
           style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
         >
           {/* SCROLL APENAS AQUI */}
@@ -309,7 +310,20 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
                   </div>
                   <div className="form-group">
                     <label>Grau de Escolaridade</label>
-                    <NativeSelect value={form.grauEscolaridade} onChange={(v) => set('grauEscolaridade', v)} options={escolaridadeOptions} />
+                    <NativeSelect value={form.escolaridade} onChange={(v) => set('escolaridade', v)} options={escolaridadeOptions} />
+                  </div>
+                </div>
+
+                <div className="form-row">
+                  <div className="form-group">
+                    <label>CRNM</label>
+                    <input type="text" placeholder="Número do CRNM"
+                      value={form.crnm} onChange={(e) => set('crnm', e.target.value)} />
+                  </div>
+                  <div className="form-group">
+                    <label>Validade do CRNM</label>
+                    <input type="date" value={form.validadeCrnm}
+                      onChange={(e) => set('validadeCrnm', e.target.value)} />
                   </div>
                 </div>
 
@@ -335,7 +349,7 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
                   <div className="form-group">
                     <label>Município</label>
                     <input type="text" placeholder="Cidade"
-                      value={form.municipio} onChange={(e) => set('municipio', e.target.value)} />
+                      value={form.municipioResidencia} onChange={(e) => set('municipioResidencia', e.target.value)} />
                   </div>
                 </div>
 
@@ -360,8 +374,8 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
                   </div>
                   <div className="form-group">
                     <label className="checkbox-label" style={{ marginTop: '28px' }}>
-                      <input type="checkbox" checked={form.chefeOuSolo}
-                        onChange={(e) => set('chefeOuSolo', e.target.checked)} />
+                      <input type="checkbox" checked={form.isChefeFamilia}
+                        onChange={(e) => set('isChefeFamilia', e.target.checked)} />
                       Chefe de família ou viajante solo
                     </label>
                   </div>
@@ -498,14 +512,14 @@ const NewAtendimentoModal = ({ isOpen, onClose, onSuccess }) => {
               {currentStep < 3 ? (
                 <button type="button" className="btn btn-primary" onClick={goNext}>Próximo</button>
               ) : (
-                <button type="submit" className="btn btn-primary" disabled={isSaving}>
+                <button type="button" className="btn btn-primary" disabled={isSaving} onClick={handleSubmit}>
                   {isSaving ? 'Salvando...' : 'Salvar'}
                 </button>
               )}
             </div>
           </div>
 
-        </form>
+        </div>
       </div>
     </div>
   );

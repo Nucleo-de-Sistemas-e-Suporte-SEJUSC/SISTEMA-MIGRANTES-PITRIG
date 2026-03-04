@@ -6,6 +6,7 @@ import {
 import '../css/Atendimento.css';
 import { useAuthStore } from '../store/useAuthStore';
 import { useConfig } from './ConfigContext';
+import { api } from '../services/api';
 
 // ── Badge de status legal ────────────────────────────────────────────
 const StatusBadge = ({ status }) => {
@@ -94,7 +95,10 @@ const formatDate = (iso) => {
 const formatDateTime = (iso) => {
   if (!iso) return '—';
   const d = new Date(iso);
-  return isNaN(d) ? iso : d.toLocaleString('pt-BR');
+  return isNaN(d) ? iso : d.toLocaleString('pt-BR', {
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+  });
 };
 
 const toDateInput = (iso) => {
@@ -175,20 +179,52 @@ const AtendimentoDetailsModal = ({ isOpen, data, onClose, onSave }) => {
   };
 
   const handleSave = async () => {
-    if (!onSave) return;
+    if (!editData) return;
     setIsSaving(true);
     setSaveError(null);
 
     const toISO = (d) => d && !d.includes('T') ? new Date(d + 'T12:00:00.000Z').toISOString() : d;
 
-    const payload = {
-      ...editData,
-      dataNascimento:    toISO(editData.dataNascimento),
-      dataEntradaBrasil: toISO(editData.dataEntradaBrasil),
-    };
-
     try {
-      await onSave(payload);
+      // ── 1. Salva dados do Migrante ──────────────────────────────
+      const migrantePayload = {
+        nomeCompleto:        editData.nomeCompleto,
+        dataNascimento:      toISO(editData.dataNascimento),
+        sexo:                editData.sexo,
+        nacionalidade:       editData.nacionalidade,
+        paisOrigem:          editData.paisOrigem,
+        statusLegal:         editData.statusLegal,
+        etnia:               editData.etnia,
+        cpf:                 editData.cpf,
+        crnm:                editData.crnm,
+        validadeCrnm:        editData.validadeCrnm ? toISO(editData.validadeCrnm) : undefined,
+        temDeficiencia:      editData.temDeficiencia,
+        dataEntradaBrasil:   toISO(editData.dataEntradaBrasil),
+        pontoEntradaBrasil:  editData.pontoEntradaBrasil,
+        bairro:              editData.bairro,
+        contato:             editData.contato,
+        municipioResidencia: editData.municipioResidencia ?? editData.municipio,
+        profissao:           editData.profissao,
+        composicaoFamiliar:  editData.composicaoFamiliar,
+        isChefeFamilia:      editData.isChefeFamilia,
+        escolaridade:        editData.escolaridade ?? editData.grauEscolaridade,
+      };
+      await api.patch(`/migrantes/${editData.id}`, migrantePayload);
+
+      // ── 2. Salva dados do Atendimento (se existir atendimentoId) ──
+      if (editData.atendimentoId) {
+        const atendimentoPayload = {
+          dataAtendimento:            toISO(editData.dataAtendimento),
+          localAtendimento:           editData.localAtendimento,
+          tipoAssistencia:            editData.tipoAssistencia,
+          prioridades:                editData.prioridades,
+          observacao:                 editData.observacao,
+          encaminhamentos:            editData.encaminhamentos,
+          observacoesEncaminhamentos: editData.observacoesEncaminhamentos,
+          atualizadoPor:              user?.nome || 'Usuário desconhecido',
+        };
+        await api.patch(`/atendimentos/${editData.atendimentoId}`, atendimentoPayload);
+      }
 
       // Registra auditoria de edição
       const auditEntry = {
@@ -196,9 +232,13 @@ const AtendimentoDetailsModal = ({ isOpen, data, onClose, onSave }) => {
         timestamp: new Date().toISOString(),
       };
       setEditHistory((prev) => [auditEntry, ...prev]);
-
       setIsEditing(false);
+
+      // Notifica o pai para recarregar a lista
+      if (onSave) await onSave(editData);
+
     } catch (err) {
+      console.error('Erro ao salvar:', err);
       setSaveError(err?.response?.data?.message || 'Erro ao salvar. Tente novamente.');
     } finally {
       setIsSaving(false);
@@ -206,12 +246,12 @@ const AtendimentoDetailsModal = ({ isOpen, data, onClose, onSave }) => {
   };
 
   return (
-    <div className="details-overlay" onClick={onClose}>
+    <div className="details-overlay">
       {/* overflow:visible no container — não pode cortar o portal do react-select */}
       <div
         className="details-modal"
         style={{ overflow: 'visible', display: 'flex', flexDirection: 'column', maxHeight: '88vh', padding: 0 }}
-        onClick={(e) => e.stopPropagation()}
+
       >
         {/* HEADER — fixo */}
         <div className="details-header" style={{ padding: '24px 32px 20px', flexShrink: 0 }}>
@@ -282,12 +322,25 @@ const AtendimentoDetailsModal = ({ isOpen, data, onClose, onSave }) => {
             {isEditing ? (
               <>
                 <EditField label="Profissão"    name="profissao"    value={editData.profissao}    onChange={handleChange} />
-                <EditField label="Escolaridade" name="grauEscolaridade" value={editData.grauEscolaridade} onChange={handleChange} options={escolaridadeOptions} />
+                <EditField label="Escolaridade" name="escolaridade" value={editData.escolaridade ?? editData.grauEscolaridade} onChange={handleChange} options={escolaridadeOptions} />
               </>
             ) : (
               <>
                 <InfoItem label="Profissão"    value={d.profissao} />
-                <InfoItem label="Escolaridade" value={d.grauEscolaridade} />
+                <InfoItem label="Escolaridade" value={d.escolaridade ?? d.grauEscolaridade} />
+              </>
+            )}
+          </div>
+          <div className="details-row details-cols-2">
+            {isEditing ? (
+              <>
+                <EditField label="CRNM"          name="crnm"         value={editData.crnm}         onChange={handleChange} />
+                <EditField label="Validade CRNM" name="validadeCrnm" value={toDateInput(editData.validadeCrnm)} onChange={handleChange} type="date" />
+              </>
+            ) : (
+              <>
+                <InfoItem label="CRNM"          value={d.crnm} />
+                <InfoItem label="Validade CRNM" value={formatDate(d.validadeCrnm)} />
               </>
             )}
           </div>
@@ -364,12 +417,17 @@ const AtendimentoDetailsModal = ({ isOpen, data, onClose, onSave }) => {
           </div>
           {isEditing && (
             <div className="details-row details-cols-2">
-              <EditField label="Município" name="municipio" value={editData.municipio} onChange={handleChange} />
+              <EditField label="Município" name="municipioResidencia" value={editData.municipioResidencia ?? editData.municipio} onChange={handleChange} />
+              <EditField label="Chefe de Família" name="isChefeFamilia" value={editData.isChefeFamilia} onChange={handleChange} type="boolean" />
             </div>
           )}
-          {!isEditing && d.municipio && (
+          {!isEditing && (
             <div className="details-row details-cols-2">
-              <InfoItem label="Município" value={d.municipio} />
+              <InfoItem label="Município" value={d.municipioResidencia ?? d.municipio} />
+              <div className="details-item">
+                <label>Chefe de Família</label>
+                <p>{d.isChefeFamilia === true ? 'Sim' : d.isChefeFamilia === false ? 'Não' : '—'}</p>
+              </div>
             </div>
           )}
 
@@ -461,9 +519,14 @@ const AtendimentoDetailsModal = ({ isOpen, data, onClose, onSave }) => {
           ════════════════════════════════════════════════════════ */}
           <SectionTitle icon={<FiCalendar size={15} />} title="Registro no Sistema" />
           <div className="details-row details-cols-2">
-            <InfoItem label="Cadastrado em"  value={formatDate(d.criadoEm)} />
-            <InfoItem label="Atualizado em"  value={formatDate(d.atualizadoEm)} />
+            <InfoItem label="Cadastrado em"  value={formatDateTime(d.criadoEm)} />
+            <InfoItem label="Atualizado em"  value={formatDateTime(d.atualizadoEm)} />
           </div>
+          {d.atualizadoPor && (
+            <div className="details-row details-cols-2">
+              <InfoItem label="Última atualização por" value={d.atualizadoPor} />
+            </div>
+          )}
 
           {/* ════════════════════════════════════════════════════════
               SEÇÃO 8 — Histórico de edições
