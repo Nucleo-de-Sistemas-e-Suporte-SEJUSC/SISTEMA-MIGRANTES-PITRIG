@@ -6,6 +6,7 @@ import {
 } from 'react-icons/fi';
 import { api } from '../../services/api';
 import '../../css/Atendimento.css';
+import '../../css/Dashboard.css'; 
 
 /* ─── sub-componentes inline ─────────────────────────────────────── */
 
@@ -36,7 +37,8 @@ const iconMap = {
 const ActionCard = ({ title, subtitle, iconType, infoCount, actions }) => {
   const { icon, color } = iconMap[iconType] || {};
   return (
-    <div className="summary-card" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '14px', padding: '20px' }}>
+    /* ✅ ESTILO FLEX CORRIGIDO AQUI PARA 1 1 300px */
+    <div className="summary-card" style={{ flex: '1 1 300px', display: 'flex', flexDirection: 'column', gap: '14px', padding: '20px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{ width: '40px', height: '40px', borderRadius: '8px', backgroundColor: `${color}18`, display: 'flex', alignItems: 'center', justifyContent: 'center', color }}>
@@ -81,9 +83,9 @@ const ActivityAlertCard = () => {
   ];
 
   return (
-    <div style={{ display: 'flex', gap: '20px' }}>
+    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', width: '100%' }}>
       {/* Atividades */}
-      <div className="summary-card" style={{ flex: 1, padding: 0, overflow: 'hidden' }}>
+      <div className="summary-card" style={{ flex: '1 1 300px', padding: 0, overflow: 'hidden' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #e9ecef' }}>
           <p style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#343a40' }}>Atividades Recentes</p>
         </div>
@@ -96,7 +98,7 @@ const ActivityAlertCard = () => {
       </div>
 
       {/* Alertas */}
-      <div className="summary-card" style={{ flex: 1, padding: 0, overflow: 'hidden' }}>
+     <div className="summary-card" style={{ flex: '1 1 300px', padding: 0, overflow: 'hidden' }}>
         <div style={{ padding: '16px 20px', borderBottom: '1px solid #e9ecef' }}>
           <p style={{ margin: 0, fontSize: '15px', fontWeight: 600, color: '#343a40' }}>Alertas e Notificações</p>
         </div>
@@ -133,14 +135,13 @@ const Dashboard = () => {
   ];
 
   return (
-    /* Reutiliza .atendimento-page para ter o mesmo min-width e padding */
     <div className="atendimento-page">
 
       {/* HEADER */}
       <header className="page-header">
         <div>
-          <h1>Bem-vindo ao Sistema PITRIG</h1>
-          <p>Plataforma integrada para gestão e atendimento a migrantes e refugiados</p>
+          <h1 className="dashboard-header">Bem-vindo ao Sistema PITRIG</h1>
+          <p className="header-subtitle">Plataforma integrada para gestão e atendimento a migrantes e refugiados</p>
         </div>
       </header>
 
@@ -149,45 +150,52 @@ const Dashboard = () => {
         {summaryData.map((d, i) => <SummaryCard key={i} {...d} />)}
       </section>
 
-      {/* 2. AGENDAMENTO + ATENDIMENTO */}
-      <section className="summary-cards-container">
-        <ActionCard
-          title="Agendamento" subtitle="Gerenciar agendamentos e pré-cadastros de migrantes"
-          iconType="agendamento" infoCount={resumo?.agendamentosHoje ?? '23'}
-          actions={[
-            { label: 'Novo Agendamento',  type: 'primary',   handler: () => go('/agendamento') },
-            { label: 'Ver Calendário',    type: 'secondary', handler: () => go('/agendamento') },
-          ]}
-        />
-        <ActionCard
-          title="Atendimento" subtitle="Cadastro completo e registro de atendimentos realizados"
-          iconType="atendimento" infoCount={resumo?.atendimentosAtivos ?? '12'}
-          actions={[
-            { label: 'Iniciar Atendimento', type: 'primary',   handler: () => go('/atendimento') },
-            { label: 'Buscar Migrante',     type: 'secondary', handler: () => go('/atendimento') },
-          ]}
-        />
-      </section>
+      {/* 2. AÇÕES (4 CARDS NA MESMA LINHA) */}
+  <section className="summary-cards-container">
+    <ActionCard
+      title="Agendamento"
+      subtitle="Gerenciar agendamentos e pré-cadastros de migrantes"
+      iconType="agendamento"
+      infoCount={resumo?.agendamentosHoje ?? '23'}
+      actions={[
+        { label: 'Novo Agendamento',  type: 'primary',   handler: () => go('/agendamento') },
+        { label: 'Ver Calendário',    type: 'secondary', handler: () => go('/agendamento') },
+      ]}
+    />
 
-      {/* 3. RELATÓRIOS + BI */}
-      <section className="summary-cards-container">
-        <ActionCard
-          title="Relatórios" subtitle="Geração e exportação de relatórios customizáveis"
-          iconType="relatorios" infoCount="8"
-          actions={[
-            { label: 'Novo Relatório',    type: 'primary',   handler: () => go('/relatorios') },
-            { label: 'Relatórios Salvos', type: 'secondary', handler: () => go('/relatorios') },
-          ]}
-        />
-        <ActionCard
-          title="Gestão BI" subtitle="Dashboards e indicadores estratégicos (Power BI)"
-          iconType="bi" infoCount="5"
-          actions={[
-            { label: 'Abrir Power BI',         type: 'primary',   handler: () => go('/bi') },
-            { label: 'Configurar Indicadores', type: 'secondary', handler: () => go('/bi') },
-          ]}
-        />
-      </section>
+    <ActionCard
+      title="Atendimento"
+      subtitle="Cadastro completo e registro de atendimentos realizados"
+      iconType="atendimento"
+      infoCount={resumo?.atendimentosAtivos ?? '12'}
+      actions={[
+        { label: 'Iniciar Atendimento', type: 'primary',   handler: () => go('/atendimento') },
+        { label: 'Buscar Migrante',     type: 'secondary', handler: () => go('/atendimento') },
+      ]}
+    />
+
+    <ActionCard
+      title="Relatórios"
+      subtitle="Geração e exportação de relatórios customizáveis"
+      iconType="relatorios"
+      infoCount="8"
+      actions={[
+        { label: 'Novo Relatório',    type: 'primary',   handler: () => go('/relatorios') },
+        { label: 'Relatórios Salvos', type: 'secondary', handler: () => go('/relatorios') },
+      ]}
+    />
+
+    <ActionCard
+      title="Gestão BI"
+      subtitle="Dashboards e indicadores estratégicos (Power BI)"
+      iconType="bi"
+      infoCount="5"
+      actions={[
+        { label: 'Abrir Power BI',         type: 'primary',   handler: () => go('/bi') },
+        { label: 'Configurar Indicadores', type: 'secondary', handler: () => go('/bi') },
+      ]}
+    />
+  </section>
 
       {/* 4. ATIVIDADES + ALERTAS */}
       <ActivityAlertCard />

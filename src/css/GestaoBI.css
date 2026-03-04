@@ -8,14 +8,17 @@
     --text-dark: #343a40;
     --text-medium: #495057;
     --text-light: #adb5bd;
-    --bg-light: #f8f9fa;
+   
     --border-color: #e9ecef;
+}
+
+.bi-page-container{
+    background: #f8f9fa;
 }
 
 /* --- Layout da Página Principal --- */
 .gestao-bi-page {
     padding: 20px 40px;
-    background-color: white;
     min-height: 100vh;
     width: 1500px;
 }
@@ -105,7 +108,7 @@
 
 /* --- Estilos Comuns de Card para Conteúdo da Aba --- */
 .bi-card {
-    background-color: white;
+background: #f8f9fa; /*OLHE*/
     padding: 25px;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
@@ -271,6 +274,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    color: var(--text-dark)
 }
 
 .dashboard-item-card h4 {
@@ -314,6 +318,7 @@
     align-items: center;
     gap: 5px;
     transition: background-color 0.2s;
+    
 }
 
 .btn-open-bi:hover {
@@ -360,7 +365,7 @@
 /* --- ABA 3: Configurações BI --- */
 /* --------------------------------- */
 .tab-content.configurations-content .card-container {
-    background-color: white;
+    background: #f8f9fa;
     padding: 30px;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);

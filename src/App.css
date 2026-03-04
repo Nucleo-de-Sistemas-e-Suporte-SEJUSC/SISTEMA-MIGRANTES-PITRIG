@@ -1,62 +1,80 @@
+/* =========================
+   Layout base (Header + Sidebar fixa + Conteúdo)
+   Regra de ouro: Header e Conteúdo usam a MESMA largura de sidebar.
+========================= */
+
 body {
-    margin: 0;
-    font-family: sans-serif;
-    background-color: #ffffff;
+  margin: 0;
+  font-family: sans-serif;
+  background-color: #f8f9fa;; /*O FUNDO ESTA AQUIIIIIIIIII*/
 }
 
-/* Este container alinha a Sidebar e o Content lado a lado */
-.main-layout {
-    display: flex;
-    /* Move todo o conteúdo para baixo, compensando o Header fixo de 60px */
-    padding-top: 60px; 
-}
-
-/* O conteúdo principal ocupa o resto da tela horizontalmente */
-.content {
-    flex-grow: 1;
-    padding: 20px;
-    min-height: calc(100vh - 60px); 
-    transition: margin-left 0.3s ease;
-}
-
-/* Exemplo de CSS para a classe full-width */
-.full-width {
-    width: 100%;
-    margin-left: 0; /* Garante que não haja margem lateral do sidebar */
-}
-
+/* Controlamos tudo por variáveis no container (evita "quebra" ao abrir/fechar) */
 .app-container {
-    display: flex;
-    flex-direction: column;
-    min-height: 100vh;
+  --sidebar-open: 250px;
+  --sidebar-closed: 70px;
+  --sidebar-width: var(--sidebar-open);
+  --header-height: 50px;
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
 }
 
-/* Layout principal (sidebar + conteúdo) */
+/* Quando a sidebar está recolhida */
+.app-container.sidebar-closed {
+  --sidebar-width: var(--sidebar-closed);
+}
+
+/* Tela sem sidebar (ex: Login) */
+.app-container.no-sidebar {
+  --sidebar-width: 0px;
+}
+
+/* Wrapper do conteúdo (fica abaixo do header) */
 .main-layout {
-    display: flex;
-    flex: 1;
-    transition: margin-left 0.3s ease;
-    min-height: calc(100vh - 60px);
+  display: flex;
+  flex: 1;
+  min-height: 100vh;
 }
 
-/* Conteúdo principal */
+/* Conteúdo principal (compensa a largura da sidebar) */
 .content {
-     flex-grow: 1;
-    padding: 20px; /* Padding padrão para o conteúdo */
+    margin-top: 80px;
+    flex: 1;
+    box-sizing: border-box;
+    padding: 20px;
+    min-height: calc(100vh - var(--header-height));
+
+    /* IMPORTANTÍSSIMO: sempre usar a mesma largura que o header */
+    margin-left: var(--sidebar-width);
     transition: margin-left 0.3s ease;
-    /* Adicione as configurações de altura e layout */
-    min-height: 100%; /* Garante altura total do main-layout */
-    box-sizing: border-box; 
-    
 }
 
-/* Quando a sidebar está fechada */
-.sidebar-closed ~ .content {
-    margin-left: 70px;
+/* quando existe header */
+.app-container:not(.no-sidebar) .content {
+  /* top = header + padding normal (20px) */
+  padding: calc(var(--header-height) + 20px) 20px 20px 20px;
 }
 
-/* Se a classe .sidebar-closed estiver no elemento ANTERIOR ao .content: */
-.sidebar-closed ~ .content .agendamentos-page {
-    transform: translateX(180px);
+/* quando NÃO tem header (login etc) */
+.app-container.no-sidebar .content {
+  padding: 20px;
+}
+/* Login (sem sidebar / sem header) */
+.app-container.no-sidebar .main-layout {
+  margin-top: 0;
+  min-height: 100vh;
 }
 
+.content.full-width {
+  margin-left: 0;
+}
+
+/* Mobile: conteúdo ocupa 100% */
+@media (max-width: 768px) {
+  .content {
+    margin-left: 0;
+    padding: 12px;
+  }
+}

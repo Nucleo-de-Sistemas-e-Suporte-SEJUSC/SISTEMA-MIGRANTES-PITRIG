@@ -61,7 +61,11 @@ const AppContent = () => {
   };
 
   return (
-    <div className="app-container">
+    <div
+      className={`app-container ${
+        isLoginPage ? 'no-sidebar' : isSidebarOpen ? 'sidebar-open' : 'sidebar-closed'
+      }`}
+    >
 
       {!isLoginPage && (
         <Header isSidebarOpen={isSidebarOpen} />
@@ -130,14 +134,14 @@ const AppContent = () => {
               }
             />
 
-            <Route
+            {/* <Route
               path="/gestaoBI"
               element={
                 <ProtectedRoute>
                   <GestaoBI />
                 </ProtectedRoute>
               }
-            />
+            /> */}
 
             <Route
               path="/administracao"

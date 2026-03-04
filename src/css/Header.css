@@ -1,23 +1,26 @@
 .header-container {
     position: fixed;
     top: 0;
-    left: 250px; /* alinhado com a sidebar aberta */
-    width: calc(100% - 250px);
-    height: 60px;
+
+    left: var(--sidebar-width, 70px);
+    width: calc(100% - var(--sidebar-width, 70px));
+    height: var(--header-height, 60px);
+
     background-color: #fff;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 30px; /* mais espaço nas laterais */
+    padding: 0 30px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
     z-index: 1000;
+
+    transition: left 0.3s ease, width 0.3s ease;
 }
 
 /* Quando a sidebar está recolhida */
-.header-compact {
-    left: 70px;
-    width: calc(100% - 70px);
+.header-container.header-compact {
+    left: var(--sidebar-closed);
+    width: calc(100% - var(--sidebar-closed));
 }
 
 /* Bloco esquerdo */
@@ -27,16 +30,8 @@
     gap: 10px;
 }
 
-.menu-toggle {
-    background: none;
-    border: none;
-    color: #1f2937;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
+/* Por padrão (desktop), não mostra o botão do menu do mobile */
+.menu-toggle { display: none; }
 /* Barra de pesquisa central */
 .header-search {
     flex: 1;
@@ -81,8 +76,9 @@
 .header-right {
     display: flex;
     align-items: center;
-    gap: 20px; /* espaçamento entre os ícones */
-    margin-right: 80px;
+    gap: 20px; 
+    /* Reduza a margem para evitar problemas de espaço na tela */
+    margin-right: 20px; 
 }
 
 /* Ícone de notificação */
@@ -290,4 +286,20 @@
     min-width: 18px;
     text-align: center;
     line-height: 14px;
+}
+
+@media (max-width: 768px) {
+    .header-container {
+        left: 0;
+        width: 100%;
+        padding: 0 12px;
+    }
+
+    .user-name { display: none; }
+    .search-bar { width: 100%; max-width: 250px; }
+    .notification-dropdown { right: -80px; min-width: 280px; }
+}
+
+@media (max-width: 576px) {
+    .header-search { display: none; }
 }
