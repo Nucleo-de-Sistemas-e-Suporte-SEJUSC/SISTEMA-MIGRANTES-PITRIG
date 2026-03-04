@@ -8,19 +8,19 @@
     --text-dark: #343a40;
     --text-medium: #495057;
     --text-light: #adb5bd;
-    --bg-light: #f8f9fa;
     --border-color: #e9ecef;
 }
 
-/* --- Estilos Gerais do Dashboard --- */
-.dashboard-page {
-    padding: 20px;
-    background-color: var(--bg-light);
-    min-height: 100vh;
-    width: 1600px;
-}
 
-.dashboard-header {
+.atendimento-page{
+    background: #f8f9fa;
+    padding: 20px;
+    min-height: 100vh;
+    width: 100%;
+}
+/* --- Estilos Gerais do Dashboard --- */
+
+.page-header {
     margin-bottom: 30px;
 }
 
@@ -43,14 +43,15 @@
     padding: 20px;
     border-radius: 8px;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+
 }
 
 /* --- 1. Summary Cards (Topo) --- */
-.summary-cards-container {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 20px;
-    margin-bottom: 20px;
+.summary-cards-container{
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 20px;
 }
 
 .summary-card {
