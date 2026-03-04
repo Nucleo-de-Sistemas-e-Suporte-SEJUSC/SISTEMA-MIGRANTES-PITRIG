@@ -1,413 +1,411 @@
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import '../css/Atendimento.css';
-import { FiSearch, FiFilter, FiPlus, FiEye, FiX, FiCheck, FiAlertCircle } from 'react-icons/fi';
+import {
+  FiSearch,
+  FiFilter,
+  FiPlus,
+  FiEye,
+  FiX,
+  FiCheck,
+  FiAlertCircle
+} from 'react-icons/fi';
 import Select from 'react-select';
+
+import { useAuthStore } from '../store/useAuthStore';
+import { api } from '../services/api';
+
 import NewAtendimentoModal from '../components/NewAtendimentoModal';
 import AtendimentoDetailsModal from '../components/AtendimentoDetailsModal';
 
 // =====================================================================
-// CONFIGURAÇÃO DA API
+// HELPERS
 // =====================================================================
-const BASE_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000';
+const getNome = (m) => m.nomeCompleto ?? '—';
+const getDocumento = (m) => m.cpf ?? '—';
+const getNac = (m) => m.nacionalidade ?? '—';
 
-const apiFetch = async (path, options = {}, token = null) => {
-  const response = await fetch(`${BASE_URL}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...options.headers,
-    },
-    ...options,
-  });
-  if (!response.ok) {
-    const errorBody = await response.json().catch(() => ({}));
-    throw new Error(errorBody.message ?? `Erro ${response.status}: ${response.statusText}`);
-  }
-  return response.json();
+// ✅ COMPONENTE PARA RENDERIZAR STATUS COM COR
+const StatusBadge = ({ status }) => {
+  let className = 'situacao-badge';
+  if (status === 'Documentado') className += ' situacao-documentado';
+  else if (status === 'Em Processo') className += ' situacao-processo';
+  else if (status === 'Aguardando docs') className += ' situacao-aguardando';
+  
+  return <span className={className}>{status || '—'}</span>;
 };
 
 // =====================================================================
-// MAPEAMENTO DOS CAMPOS DO MODELO Migrante (Prisma)
-// nomeCompleto, cpf, nacionalidade, statusLegal, contato, bairro, sexo
-// =====================================================================
-const getNome       = (m) => m.nomeCompleto   ?? '—';
-const getDocumento  = (m) => m.cpf            ?? '—';
-const getSituacao   = (m) => m.statusLegal    ?? '—';
-const getNac        = (m) => m.nacionalidade  ?? '—';
-
-// =====================================================================
-// OPÇÕES DE FILTROS — valores devem bater com statusLegal do banco
+// FILTROS
 // =====================================================================
 const situacaoOptions = [
-  { value: 'Documentado',     label: 'Documentado' },
-  { value: 'Em Processo',     label: 'Em Processo' },
+  { value: 'Documentado', label: 'Documentado' },
+  { value: 'Em Processo', label: 'Em Processo' },
   { value: 'Aguardando docs', label: 'Aguardando docs' },
 ];
 
-const customStyles = {
-  control: (provided, state) => ({
-    ...provided,
-    minHeight: '40px',
-    height: '40px',
-    borderRadius: '6px',
-    backgroundColor: state.isFocused ? '#fff' : '#f8f9fa',
-  }),
-  dropdownIndicator: (provided) => ({ ...provided, color: '#6c757d', padding: '8px' }),
-  menu: (provided) => ({ ...provided, zIndex: 2000 }),
-};
-
 // =====================================================================
-// COMPONENTES VISUAIS
-// =====================================================================
-const SituacaoBadge = ({ situacao }) => {
-  let className = 'situacao-badge';
-  if (situacao === 'Documentado')      className += ' situacao-documentado';
-  else if (situacao === 'Em Processo') className += ' situacao-processo';
-  else if (situacao === 'Aguardando docs') className += ' situacao-aguardando';
-  return <span className={className}>{situacao ?? '—'}</span>;
-};
-
-const SummaryCard = ({ title, value, subtitle, type }) => (
-  <div className={`summary-card card-${type}`}>
-    <p className="card-title">{title}</p>
-    <p className="card-value">{value ?? '—'}</p>
-    <p className="card-subtitle">{subtitle}</p>
-  </div>
-);
-
-const LoadingSpinner = () => (
-  <tr>
-    <td colSpan="5" style={{ textAlign: 'center', padding: '40px', color: '#6c757d' }}>
-      <p style={{ margin: 0 }}>Carregando migrantes...</p>
-    </td>
-  </tr>
-);
-
-const ErrorState = ({ message, onRetry }) => (
-  <tr>
-    <td colSpan="5" style={{ textAlign: 'center', padding: '40px', color: '#dc3545' }}>
-      <FiAlertCircle size={24} style={{ display: 'block', margin: '0 auto 8px' }} />
-      <p style={{ margin: '0 0 12px 0' }}>{message}</p>
-      <button className="btn btn-secondary" onClick={onRetry}>Tentar novamente</button>
-    </td>
-  </tr>
-);
-
-// =====================================================================
-// MODAL DE FILTROS
-// =====================================================================
-const FilterModal = ({ isOpen, onClose, filters, applyFilters, clearFilters, nacionalidadeOptions }) => {
-  const [tempFilters, setTempFilters] = useState(filters);
-
-  useEffect(() => {
-    if (isOpen) setTempFilters(filters);
-  }, [isOpen, filters]);
-
-  if (!isOpen) return null;
-
-  const handleApply = () => { applyFilters(tempFilters); onClose(); };
-  const handleClear = () => {
-    const cleared = { nacionalidade: null, situacao: null };
-    setTempFilters(cleared);
-    clearFilters(cleared);
-    onClose();
-  };
-
-  return (
-    <div className="modal-overlay">
-      <div className="filter-modal-content">
-        <div className="modal-header">
-          <h2>Filtros</h2>
-          <button className="close-btn" onClick={onClose}><FiX size={24} /></button>
-        </div>
-        <form className="modal-form" onSubmit={(e) => e.preventDefault()}>
-          <div className="form-group">
-            <label>Nacionalidade</label>
-            <Select
-              options={nacionalidadeOptions}
-              styles={customStyles}
-              value={tempFilters.nacionalidade}
-              onChange={(opt) => setTempFilters({ ...tempFilters, nacionalidade: opt })}
-              isClearable
-              placeholder="Todas"
-            />
-          </div>
-          <div className="form-group">
-            <label>Situação</label>
-            <Select
-              options={situacaoOptions}
-              styles={customStyles}
-              value={tempFilters.situacao}
-              onChange={(opt) => setTempFilters({ ...tempFilters, situacao: opt })}
-              isClearable
-              placeholder="Todas"
-            />
-          </div>
-          <div className="modal-actions">
-            <button type="button" className="btn btn-secondary" onClick={handleClear}>Limpar</button>
-            <button type="button" className="btn btn-primary" onClick={handleApply}>
-              <FiCheck size={16} /> Aplicar
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-};
-
-// =====================================================================
-// COMPONENTE PRINCIPAL
+// COMPONENTE
 // =====================================================================
 const Atendimento = () => {
-  // TODO: substituir por useAuthStore após implementar login/logout
-  const token = null; // sem JWT por enquanto — backend sem guard de auth
-  const [migrantes, setMigrantes]                 = useState([]);
-  const [resumo, setResumo]                       = useState(null);
+  const token = useAuthStore((s) => s.token);
+
+  const [migrantes, setMigrantes] = useState([]);
+  const [resumo, setResumo] = useState(null);
   const [nacionalidadeOptions, setNacionalidadeOptions] = useState([]);
 
-  const [isLoading, setIsLoading]               = useState(false);
-  const [error, setError]                       = useState(null);
-  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
-  const [searchTerm, setSearchTerm]             = useState('');
-  const [filters, setFilters]                   = useState({ nacionalidade: null, situacao: null });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filters, setFilters] = useState({
+    nacionalidade: null,
+    situacao: null,
+  });
 
-  const [isFilterModalOpen, setIsFilterModalOpen]                 = useState(false);
-  const [isNewAtendimentoModalOpen, setIsNewAtendimentoModalOpen] = useState(false);
-  const [isDetailsModalOpen, setIsDetailsModalOpen]               = useState(false);
-  const [selectedMigrante, setSelectedMigrante]                   = useState(null);
+  const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
+  const [selectedMigrante, setSelectedMigrante] = useState(null);
+  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
 
-  // -------------------------------------------------------------------
-  // GET /migrantes
-  // -------------------------------------------------------------------
+  // ================================================================
+  // GET MIGRANTES
+  // ================================================================
   const fetchMigrantes = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+
     try {
-      const result = await apiFetch('/migrantes', {}, token);
-      const lista = Array.isArray(result) ? result : (result.data ?? []);
+      console.log('📤 Buscando migrantes...');
+      const response = await api.get('/migrantes');
+      const lista = response.data;
+
+      console.log('✅ Migrantes carregados:', lista.length);
       setMigrantes(lista);
 
-      const nacs = [...new Set(lista.map((m) => m.nacionalidade).filter(Boolean))]
-        .map((n) => ({ value: n, label: n }));
+      const nacs = [
+        ...new Set(
+          lista.map((m) => m.nacionalidade).filter(Boolean)
+        ),
+      ].map((n) => ({ value: n, label: n }));
+
       setNacionalidadeOptions(nacs);
+
     } catch (err) {
-      setError(err.message);
+      console.error('❌ Erro ao buscar migrantes:', err);
+      
+      let errorMessage = 'Erro ao carregar dados';
+      
+      if (err.response?.status === 401) {
+        errorMessage = 'Sessão expirada. Por favor, faça login novamente.';
+      } else if (err.response?.data?.message) {
+        errorMessage = err.response.data.message;
+      } else if (err.message) {
+        errorMessage = err.message;
+      }
+      
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [token]);
 
-  // -------------------------------------------------------------------
-  // GET /dashboard/resumo (opcional)
-  // -------------------------------------------------------------------
+  // ================================================================
+  // GET RESUMO
+  // ================================================================
   const fetchResumo = useCallback(async () => {
     try {
-      const data = await apiFetch('/dashboard/resumo', {}, token);
-      setResumo(data);
-    } catch {
-      // silencia — cards calculam localmente
+      console.log('📤 Buscando resumo...');
+      const response = await api.get('/dashboard/resumo');
+      setResumo(response.data);
+      console.log('✅ Resumo carregado:', response.data);
+    } catch (err) {
+      console.error('⚠️ Erro ao buscar resumo:', err);
     }
-  }, []);
+  }, [token]);
 
   useEffect(() => {
     fetchMigrantes();
     fetchResumo();
-  }, [fetchMigrantes, fetchResumo]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // -------------------------------------------------------------------
-  // GET /migrantes/:id — detalhes completos no modal
-  // -------------------------------------------------------------------
+  // ================================================================
+  // DETALHES
+  // ================================================================
   const openDetailsModal = async (migrante) => {
-    setIsLoadingDetails(true);
     try {
-      const detalhes = await apiFetch(`/migrantes/${migrante.id}`, {}, token);
-      setSelectedMigrante(detalhes);
-    } catch {
+      console.log('📤 Buscando detalhes do migrante:', migrante.id);
+      const response = await api.get(`/migrantes/${migrante.id}`);
+      setSelectedMigrante(response.data);
+      console.log('✅ Detalhes do migrante:', response.data);
+    } catch (err) {
+      console.error('⚠️ Erro ao buscar detalhes:', err);
       setSelectedMigrante(migrante);
     } finally {
-      setIsLoadingDetails(false);
       setIsDetailsModalOpen(true);
     }
   };
 
-  const closeDetailsModal = () => {
-    setIsDetailsModalOpen(false);
-    setSelectedMigrante(null);
-  };
-
-  const handleCreated = () => {
-    setIsNewAtendimentoModalOpen(false);
-    fetchMigrantes();
-    fetchResumo();
-  };
-
-  // -------------------------------------------------------------------
-  // Filtro local — usa os campos reais do modelo
-  // -------------------------------------------------------------------
+  // ================================================================
+  // FILTRO LOCAL
+  // ================================================================
   const filteredMigrantes = useMemo(() => {
     let lista = migrantes;
 
     if (searchTerm) {
       const t = searchTerm.toLowerCase();
-      lista = lista.filter((m) =>
-        (m.nomeCompleto ?? '').toLowerCase().includes(t) ||
-        (m.cpf ?? '').toLowerCase().includes(t)
+      lista = lista.filter(
+        (m) =>
+          m.nomeCompleto?.toLowerCase().includes(t) ||
+          m.cpf?.includes(t)
       );
     }
 
     if (filters.nacionalidade) {
-      lista = lista.filter((m) => m.nacionalidade === filters.nacionalidade.value);
+      lista = lista.filter(
+        (m) => m.nacionalidade === filters.nacionalidade.value
+      );
     }
 
     if (filters.situacao) {
-      lista = lista.filter((m) => m.statusLegal === filters.situacao.value);
+      lista = lista.filter(
+        (m) => m.statusLegal === filters.situacao.value
+      );
     }
 
     return lista;
   }, [migrantes, searchTerm, filters]);
 
-  const areFiltersActive = filters.nacionalidade || filters.situacao;
+  // ================================================================
+  // CARDS
+  // ================================================================
+  const total = migrantes.length;
+  const documentados = migrantes.filter(
+    (m) => m.statusLegal === 'Documentado'
+  ).length;
+  const processo = migrantes.filter(
+    (m) => m.statusLegal === 'Em Processo'
+  ).length;
+  const nacs = new Set(
+    migrantes.map((m) => m.nacionalidade)
+  ).size;
 
-  // Cards — usa /dashboard/resumo se disponível, senão calcula local
-  const totalAtendimentos   = resumo?.totalAtendimentos   ?? migrantes.length;
-  const totalDocumentados   = resumo?.documentados        ?? migrantes.filter((m) => m.statusLegal === 'Documentado').length;
-  const totalEmProcesso     = resumo?.emProcesso          ?? migrantes.filter((m) => m.statusLegal === 'Em Processo').length;
-  const totalNacionalidades = resumo?.totalNacionalidades ?? new Set(migrantes.map((m) => m.nacionalidade).filter(Boolean)).size;
+  // ================================================================
+  // HANDLERS
+  // ================================================================
+  const handleNewSuccess = () => {
+    console.log('✅ Novo atendimento salvo, recarregando lista...');
+    fetchMigrantes();
+  };
 
+  const handleDetailsSave = async (updatedData) => {
+    try {
+      await api.patch(`/migrantes/${updatedData.id}`, updatedData);
+      fetchMigrantes();
+    } catch (err) {
+      console.error('Erro ao salvar migrante:', err);
+      throw err; // propaga para o modal exibir o erro ao usuário
+    }
+  };
+
+  // ================================================================
+  // RENDER
+  // ================================================================
   return (
     <div className="atendimento-page">
       <header className="page-header">
-        <div className="page-title-group">
+        <div>
           <h1>Atendimento</h1>
-          <p className="page-subtitle">Cadastro completo e registro de atendimentos</p>
+          <p>Cadastro e registros</p>
         </div>
-        <button className="btn btn-primary" onClick={() => setIsNewAtendimentoModalOpen(true)}>
-          <FiPlus size={16} /> Novo Atendimento
+
+        <button 
+          className="btn btn-primary"
+          onClick={() => setIsNewModalOpen(true)}
+        >
+          <FiPlus /> Novo
         </button>
       </header>
 
-      <FilterModal
-        isOpen={isFilterModalOpen}
-        onClose={() => setIsFilterModalOpen(false)}
-        filters={filters}
-        applyFilters={setFilters}
-        clearFilters={setFilters}
-        nacionalidadeOptions={nacionalidadeOptions}
-      />
-
-      <NewAtendimentoModal
-        isOpen={isNewAtendimentoModalOpen}
-        onClose={() => setIsNewAtendimentoModalOpen(false)}
-        onSuccess={handleCreated}
-      />
-
-      {/* AtendimentoDetailsModal recebe os campos reais do modelo */}
-      <AtendimentoDetailsModal
-        isOpen={isDetailsModalOpen}
-        data={selectedMigrante ? {
-          // Mapeia os campos do banco para os que o modal espera
-          nome:         selectedMigrante.nomeCompleto,
-          documento:    selectedMigrante.cpf ?? 'Não informado',
-          nacionalidade: selectedMigrante.nacionalidade,
-          idade:        selectedMigrante.dataNascimento
-                          ? Math.floor((new Date() - new Date(selectedMigrante.dataNascimento)) / 31557600000)
-                          : null,
-          genero:       selectedMigrante.sexo,
-          situacao:     selectedMigrante.statusLegal,
-          telefone:     selectedMigrante.contato,
-          endereco:     selectedMigrante.bairro,
-          servicos:     selectedMigrante.atendimentos?.map((a) => a.tipoServico ?? a.tipo ?? a.descricao) ?? [],
-          // Campos extras disponíveis
-          paisOrigem:   selectedMigrante.paisOrigem,
-          etnia:        selectedMigrante.etnia,
-          temDeficiencia: selectedMigrante.temDeficiencia,
-          dataEntrada:  selectedMigrante.dataEntradaBrasil,
-          pontoEntrada: selectedMigrante.pontoEntradaBrasil,
-        } : null}
-        onClose={closeDetailsModal}
-      />
-
+      {/* CARDS */}
       <section className="summary-cards-container">
-        <SummaryCard title="Total Migrantes"  value={totalAtendimentos}   subtitle="Cadastrados"        type="default" />
-        <SummaryCard title="Documentados"     value={totalDocumentados}   subtitle="Status legal"       type="default" />
-        <SummaryCard title="Em Processo"      value={totalEmProcesso}     subtitle="Aguardando docs"    type="default" />
-        <SummaryCard title="Nacionalidades"   value={totalNacionalidades} subtitle="Países diferentes"  type="default" />
+        <div className="summary-card">
+          <p>Total</p>
+          <h2>{total}</h2>
+        </div>
+
+        <div className="summary-card">
+          <p>Documentados</p>
+          <h2>{documentados}</h2>
+        </div>
+
+        <div className="summary-card">
+          <p>Em Processo</p>
+          <h2>{processo}</h2>
+        </div>
+
+        <div className="summary-card">
+          <p>Nacionalidades</p>
+          <h2>{nacs}</h2>
+        </div>
       </section>
 
-      <hr className="divider" />
+      {/* ERRO */}
+      {error && (
+        <div style={{
+          backgroundColor: '#ffebee',
+          color: '#c62828',
+          padding: '12px 16px',
+          borderRadius: '6px',
+          marginBottom: '16px',
+          border: '1px solid #ef9a9a',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px'
+        }}>
+          <FiAlertCircle size={18} />
+          <span>{error}</span>
+        </div>
+      )}
 
-      <section className="atendimento-list-container">
-        <div className="list-header">
-          <div className="list-title-group">
-            <h2>Migrantes Cadastrados</h2>
-            <p className="list-subtitle">Histórico completo</p>
+      {/* TABELA */}
+      <div style={{
+        backgroundColor: 'white',
+        borderRadius: '8px',
+        border: '1px solid #e9ecef',
+        boxShadow: '0 0 10px rgba(0,0,0,0.05)',
+        overflow: 'hidden',
+      }}>
+        {/* Header da seção */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '20px 20px 16px 20px',
+          borderBottom: '1px solid #f1f3f5',
+          flexWrap: 'wrap',
+          gap: '12px',
+        }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 600, color: '#343a40' }}>
+              Migrantes Cadastrados
+            </h3>
+            <p style={{ margin: '3px 0 0 0', fontSize: '13px', color: '#6c757d' }}>
+              Histórico completo de atendimentos realizados
+            </p>
           </div>
-          <div className="list-actions">
-            <div className="search-input-group">
-              <FiSearch className="search-icon" size={18} />
+          <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <FiSearch size={14} style={{ position: 'absolute', left: '10px', color: '#adb5bd', pointerEvents: 'none' }} />
               <input
                 type="text"
-                placeholder="Buscar por nome ou CPF..."
+                placeholder="Buscar por nome ou documento..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                style={{
+                  paddingLeft: '32px', paddingRight: '12px', paddingTop: '8px', paddingBottom: '8px',
+                  border: '1px solid #e9ecef', borderRadius: '6px', fontSize: '13px',
+                  color: '#495057', backgroundColor: '#f8f9fa', width: '240px', outline: 'none',
+                }}
+                onFocus={(e) => { e.target.style.borderColor = '#007bff'; e.target.style.backgroundColor = '#fff'; }}
+                onBlur={(e) => { e.target.style.borderColor = '#e9ecef'; e.target.style.backgroundColor = '#f8f9fa'; }}
               />
             </div>
-            <button
-              className={`btn ${areFiltersActive ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => setIsFilterModalOpen(true)}
-            >
-              <FiFilter size={16} /> Filtros {areFiltersActive && <FiCheck size={16} />}
-            </button>
+            <div style={{ minWidth: '155px' }}>
+              <Select
+                options={situacaoOptions}
+                value={filters.situacao}
+                onChange={(opt) => setFilters((f) => ({ ...f, situacao: opt }))}
+                isClearable
+                placeholder="Filtrar status..."
+                styles={{
+                  control: (base) => ({ ...base, minHeight: '36px', fontSize: '13px', borderColor: '#e9ecef', backgroundColor: '#f8f9fa', boxShadow: 'none', '&:hover': { borderColor: '#007bff' } }),
+                  menu: (base) => ({ ...base, zIndex: 9999, fontSize: '13px' }),
+                  placeholder: (base) => ({ ...base, color: '#adb5bd' }),
+                }}
+              />
+            </div>
+            <div style={{ minWidth: '155px' }}>
+              <Select
+                options={nacionalidadeOptions}
+                value={filters.nacionalidade}
+                onChange={(opt) => setFilters((f) => ({ ...f, nacionalidade: opt }))}
+                isClearable
+                placeholder="Nacionalidade..."
+                styles={{
+                  control: (base) => ({ ...base, minHeight: '36px', fontSize: '13px', borderColor: '#e9ecef', backgroundColor: '#f8f9fa', boxShadow: 'none', '&:hover': { borderColor: '#007bff' } }),
+                  menu: (base) => ({ ...base, zIndex: 9999, fontSize: '13px' }),
+                  placeholder: (base) => ({ ...base, color: '#adb5bd' }),
+                }}
+              />
+            </div>
           </div>
         </div>
 
-        <div className="atendimento-table-wrapper">
-          <table className="atendimento-table">
-            <thead>
-              <tr>
-                <th>Nome</th>
-                <th>CPF</th>
-                <th>Nacionalidade</th>
-                <th>Status Legal</th>
-                <th>Ações</th>
+        <table className="atendimento-table">
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>CPF</th>
+              <th>Nacionalidade</th>
+              <th>Status</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+
+          <tbody>
+          {isLoading ? (
+            <tr>
+              <td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>
+                Carregando...
+              </td>
+            </tr>
+          ) : filteredMigrantes.length === 0 ? (
+            <tr>
+              <td colSpan="5" style={{ textAlign: 'center', padding: '20px', color: '#757575' }}>
+                Nenhum migrante encontrado
+              </td>
+            </tr>
+          ) : (
+            filteredMigrantes.map((m) => (
+              <tr key={m.id}>
+                <td>{getNome(m)}</td>
+                <td>{getDocumento(m)}</td>
+                <td>{getNac(m)}</td>
+                <td>
+                  <StatusBadge status={m.statusLegal} />
+                </td>
+                <td>
+                  <button
+                    onClick={() => openDetailsModal(m)}
+                    style={{
+                      background: 'none', border: 'none', cursor: 'pointer',
+                      padding: '4px 8px', color: '#1976d2', transition: 'color 0.2s'
+                    }}
+                    onMouseEnter={(e) => e.currentTarget.style.color = '#1565c0'}
+                    onMouseLeave={(e) => e.currentTarget.style.color = '#1976d2'}
+                  >
+                    <FiEye size={18} />
+                  </button>
+                </td>
               </tr>
-            </thead>
-            <tbody>
-              {isLoading ? (
-                <LoadingSpinner />
-              ) : error ? (
-                <ErrorState message={error} onRetry={fetchMigrantes} />
-              ) : filteredMigrantes.length > 0 ? (
-                filteredMigrantes.map((m) => (
-                  <tr key={m.id}>
-                    <td>{getNome(m)}</td>
-                    <td>{getDocumento(m)}</td>
-                    <td>{getNac(m)}</td>
-                    <td><SituacaoBadge situacao={getSituacao(m)} /></td>
-                    <td>
-                      <button
-                        className="btn-actions"
-                        title="Ver Detalhes"
-                        onClick={() => openDetailsModal(m)}
-                        disabled={isLoadingDetails}
-                        style={{ cursor: isLoadingDetails ? 'wait' : 'pointer' }}
-                      >
-                        <FiEye size={18} />
-                      </button>
-                    </td>
-                  </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan="5" style={{ textAlign: 'center', padding: '20px' }}>
-                    Nenhum migrante encontrado.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            ))
+          )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* MODAL DE DETALHES */}
+      <AtendimentoDetailsModal
+        isOpen={isDetailsModalOpen}
+        data={selectedMigrante}
+        onClose={() => setIsDetailsModalOpen(false)}
+        onSave={handleDetailsSave}
+      />
+
+      {/* MODAL DE NOVO ATENDIMENTO */}
+      <NewAtendimentoModal
+        isOpen={isNewModalOpen}
+        onClose={() => setIsNewModalOpen(false)}
+        onSuccess={handleNewSuccess}
+      />
     </div>
   );
 };
